@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Access denied · {{ app.name }}</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #fbf7eb; --text: #1c1917; --text-muted: #78716c; --text-body: #44403c;
+    --link: #F6821F; --link-hover: #d96910; --border: #e5ddc8; --bg-subtle: #f3edd8;
+  }
+  html {
+    font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace;
+    font-size: 15.4px;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle, rgba(28,25,23,0.09) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body { margin: 0; line-height: 1.7; min-height: 100vh; display: flex; flex-direction: column; }
+  .wrapper { width: 100%; max-width: 48.571rem; margin: 0 auto; padding: 0 1.558rem; flex: 1; display: flex; flex-direction: column; }
+  header { padding: 2.857rem 0 0; margin-bottom: 3.5rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+  .site-name {
+    font-size: .779rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--bg); background: var(--text); padding: .26rem .519rem; border-radius: 2px; text-decoration: none;
+  }
+  .site-name:hover { background: var(--link); }
+  .chip {
+    font-size: .779rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--text-muted); border: 1px dashed var(--text-muted); border-radius: 2px; padding: .195rem .455rem;
+  }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .card {
+    position: relative; width: 100%; max-width: 26rem;
+    border: 1px dashed var(--text); border-radius: 2px;
+    padding: 1.8rem 1.6rem 1.6rem; background: rgba(251,247,235,.85);
+  }
+  .badge {
+    position: absolute; top: -.62rem; right: -.4rem;
+    background: var(--link); color: var(--bg);
+    padding: .13rem .455rem; font-size: .714rem; font-weight: 600; letter-spacing: .1em;
+    border-radius: 2px; transform: rotate(3deg); white-space: nowrap;
+  }
+  .badge.left { left: -.4rem; right: auto; top: auto; bottom: -.62rem; background: var(--text); transform: rotate(-2deg); }
+  .title {
+    font-size: .844rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    margin: 0 0 .7rem; padding-bottom: .39rem; border-bottom: 1px solid var(--text);
+  }
+  .haiku p { margin: 0; font-size: 1.05rem; line-height: 1.55; }
+  .haiku { margin-bottom: 1.2rem; }
+  .muted { font-size: .78rem; color: var(--text-muted); margin: 0 0 1.2rem; }
+  .muted b { color: var(--text); font-weight: 600; }
+  .route { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.4rem; font-size: .72rem; }
+  .route span.label { color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; width: 100%; }
+  .loc { border: 1px dashed var(--text); border-radius: 2px; padding: .1rem .45rem; font-weight: 600; letter-spacing: .04em; }
+  .loc.you { background: var(--text); color: var(--bg); border-style: solid; }
+  .arrow { color: var(--link); }
+  footer { padding: 2.2rem 0 2rem; border-top: 1px solid var(--border); margin-top: 4rem; }
+  footer p { font-size: .78rem; color: var(--text-muted); margin: 0; }
+  footer a { color: var(--link); text-underline-offset: 3px; }
+  @media (max-width: 530px) {
+    .wrapper { padding: 0 1.039rem; }
+    header { padding-top: 1.558rem; margin-bottom: 2.5rem; }
+    .card { padding: 1.5rem 1.1rem 1.3rem; }
+  }
+  .who { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin: 0 0 1.2rem; font-size:.78rem; }
+  .who .label { color: var(--text-muted); text-transform: uppercase; letter-spacing:.08em; width:100%; font-size:.7rem; }
+  .pill { border:1px dashed var(--text); border-radius:2px; padding:.1rem .45rem; font-weight:600; }
+  .pill.you { background: var(--text); color: var(--bg); border-style: solid; }
+  .pill.no { color: var(--link); border-color: var(--link); }
+  .x { color: var(--link); font-weight:700; }
+  .actions { display:flex; flex-direction:column; gap:.5rem; margin-top:.4rem; }
+  .btn { display:block; text-align:center; text-decoration:none; font-size:.85rem; font-weight:600; padding:.55rem .8rem; border-radius:2px; letter-spacing:.02em; }
+  .btn.primary { background: var(--link); color: var(--bg); }
+  .btn.primary:hover { background: var(--link-hover); }
+  .btn.ghost { border:1px dashed var(--text); color: var(--text); }
+  .btn.ghost:hover { border-color: var(--link); background: var(--bg-subtle); }
+  .ray { margin: 1.2rem 0 0; font-size:.72rem; color: var(--text-muted); }
+  .ray code { color: var(--text); font-family: inherit; font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <a class="site-name" href="https://schacherbauer.me">Markus Schacherbauer</a>
+      <span class="chip">Restricted</span>
+    </header>
+    <main>
+      <div class="card">
+        <span class="badge">403 · not on the list</span>
+        <h1 class="title">{{ app.name | default: "Private area" }}</h1>
+
+        <div class="haiku">
+          <p>One Two Sev-en <b>Dot</b></p>
+          <p>You knocked — but this <b>home</b></p>
+          <p>has a guest list, friend</p>
+        </div>
+
+        {% if user.email.size > 0 %}
+        <div class="who">
+          <span class="label">You signed in as</span>
+          <span class="pill you">{{ user.email }}</span>
+          <span class="x">✕</span>
+          <span class="pill no">not invited</span>
+        </div>
+        {% else %}
+        <p class="muted">Your sign-in worked, but that identity isn't allowed in here.</p>
+        {% endif %}
+
+        <p class="muted">Wrong account? Sign out and try another one. Think you should be in? Drop me a line and include the Ray ID below.</p>
+
+        <div class="actions">
+          <a class="btn primary" href="/cdn-cgi/access/logout">Sign out &amp; try another account</a>
+          <a class="btn ghost" href="https://schacherbauer.me">Take me home instead ➜</a>
+        </div>
+
+        {% if ray_id.size > 0 %}
+        <p class="ray">Ray ID · <code>{{ ray_id }}</code></p>
+        {% endif %}
+
+        <span class="badge left">Zero Trust · schacherbauer.me</span>
+      </div>
+    </main>
+    <footer>
+      <p>© Markus Schacherbauer • <a href="https://schacherbauer.me">schacherbauer.me</a> • Guarded by <a href="https://www.cloudflare.com/zero-trust/">Cloudflare Access</a></p>
+    </footer>
+  </div>
+</body>
+</html>
