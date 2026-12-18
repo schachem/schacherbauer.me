@@ -34,7 +34,7 @@ export default defineConfig({
 		icon({
 			include: {
 				lucide: ["mail", "rotate-3d"],
-				"simple-icons": ["github", "instagram", "linkedin", "orcid"],
+				"simple-icons": ["github", "instagram", "linkedin", "x", "facebook", "youtube", "orcid"],
 			},
 		}),
 		emdash({

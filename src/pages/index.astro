@@ -5,6 +5,21 @@ import Layout from "../layouts/Layout.astro";
 import Card from "../components/Card.astro";
 
 const settings = await getSiteSettings();
+// Social profiles come from Settings > Social in the admin. EmDash stores handles, not URLs.
+const social = settings?.social ?? {};
+const handle = (v?: string) => v?.trim().replace(/^@/, "") || undefined;
+const socialLinks = [
+  { key: "github", label: "GitHub", icon: "simple-icons:github", url: (h: string) => `https://github.com/${h}` },
+  { key: "instagram", label: "Instagram", icon: "simple-icons:instagram", url: (h: string) => `https://instagram.com/${h}` },
+  { key: "linkedin", label: "LinkedIn", icon: "simple-icons:linkedin", url: (h: string) => `https://www.linkedin.com/in/${h}/` },
+  { key: "twitter", label: "X", icon: "simple-icons:x", url: (h: string) => `https://x.com/${h}` },
+  { key: "facebook", label: "Facebook", icon: "simple-icons:facebook", url: (h: string) => `https://facebook.com/${h}` },
+  { key: "youtube", label: "YouTube", icon: "simple-icons:youtube", url: (h: string) => `https://youtube.com/@${h}` },
+] as const;
+const socialLinksResolved = socialLinks.flatMap((l) => {
+  const h = handle(social[l.key]);
+  return h ? [{ label: l.label, icon: l.icon, href: l.url(h) }] : [];
+});
 const siteName = settings?.title ?? "Markus Schacherbauer";
 const tagline = settings?.tagline ?? "";
 
@@ -56,15 +71,11 @@ const city = cf?.city ?? "Unknown";
         <a href="mailto:schacherbauer@me.com" title="Email" aria-label="Email">
           <Icon name="lucide:mail" />
         </a>
-        <a href="https://github.com/schachem" title="GitHub" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
-          <Icon name="simple-icons:github" />
-        </a>
-        <a href="https://instagram.com/iamschachem" title="Instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
-          <Icon name="simple-icons:instagram" />
-        </a>
-        <a href="https://www.linkedin.com/in/iamschachem/" title="LinkedIn" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
-          <Icon name="simple-icons:linkedin" />
-        </a>
+        {socialLinksResolved.map((l) => (
+          <a href={l.href} title={l.label} aria-label={l.label} target="_blank" rel="me noopener noreferrer">
+            <Icon name={l.icon} />
+          </a>
+        ))}
         <a href="https://orcid.org/0009-0008-5109-4509" title="ORCID" aria-label="ORCID" target="_blank" rel="noopener noreferrer">
           <Icon name="simple-icons:orcid" />
         </a>

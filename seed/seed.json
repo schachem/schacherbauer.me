@@ -8,7 +8,12 @@
   },
   "settings": {
     "title": "Markus Schacherbauer",
-    "tagline": "Solutions Engineer @ Cloudflare"
+    "tagline": "Solutions Engineer @ Cloudflare",
+    "social": {
+      "github": "schachem",
+      "instagram": "iamschachem",
+      "linkedin": "iamschachem"
+    }
   },
   "collections": [
     {
