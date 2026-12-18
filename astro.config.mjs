@@ -1,6 +1,6 @@
 import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
-import { d1, r2 } from "@emdash-cms/cloudflare";
+import { access, d1, r2 } from "@emdash-cms/cloudflare";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 import icon from "astro-icon";
@@ -40,6 +40,13 @@ export default defineConfig({
 		emdash({
 			database: d1({ binding: "DB", session: "auto", coalesce: true }),
 			storage: r2({ binding: "MEDIA" }),
+			// Cloudflare Access is the admin login in production (passkeys under `astro dev`).
+			// CF_ACCESS_AUDIENCE is a Worker secret: the AUD tag of the
+			// "schacherbauer.me — EmDash admin" Access app. See cloudflare-access/README.md.
+			auth: access({
+				teamDomain: "schachem.cloudflareaccess.com",
+				audienceEnvVar: "CF_ACCESS_AUDIENCE",
+			}),
 		}),
 	],
 	devToolbar: { enabled: false },

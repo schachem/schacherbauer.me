@@ -17,7 +17,11 @@ cf zero-trust access custom-pages update <uid> --name "schacherbauer.me login" -
 
 ## EmDash admin protection
 
-Access app **schacherbauer.me — EmDash admin** protects `schacherbauer.me/_emdash` (and everything under it) with the reusable `Only_Allow_Me` policy, the two custom pages above, and a 24 h session. EmDash's own passkey login still applies behind it.
+Access app **schacherbauer.me — EmDash admin** protects `schacherbauer.me/_emdash` (and everything under it) with the reusable `Only_Allow_Me` policy, the two custom pages above, and a 24 h session.
+
+Access is also EmDash's login. `astro.config.mjs` sets `auth: access({ teamDomain: "schachem.cloudflareaccess.com" })`, and EmDash checks the Access JWT against the app's AUD tag, stored as the Worker secret `CF_ACCESS_AUDIENCE`. In production there are no passkeys, magic links or invites. Under `astro dev`, EmDash falls back to passkeys. EmDash matches users by email, and the existing admin keeps its role.
+
+The admin only works on `schacherbauer.me`. The workers.dev preview sits behind a different Access app, so its JWT has the wrong audience and EmDash rejects it.
 
 One path is left public with an Access *public path override* (not logged by Access):
 
@@ -25,4 +29,11 @@ One path is left public with an Access *public path override* (not logged by Acc
 
 EmDash also treats search (`/_emdash/api/search`) and comments (`/_emdash/api/comments/`) as public. This site uses neither; add overrides if that changes.
 
-The EmDash CLI and MCP endpoint against production now need an Access service token (Service Auth policy) or a browser session.
+### CLI and MCP
+
+- **EmDash CLI:** with `cloudflared` installed, the CLI fetches an Access token itself (`cloudflared access token` / `login`). For automation, use an Access service token with a Service Auth policy, sent through `EMDASH_HEADERS`.
+- **MCP:** not set up. The MCP endpoint accepts only EmDash bearer tokens, and Access redirects clients before they reach it. Enabling it would mean public overrides for `/_emdash/api/mcp` and the OAuth token endpoints, while the consent page `/_emdash/oauth/authorize` stays behind Access. EmDash does not document this setup, so test it before relying on it.
+
+### Rollback
+
+Remove the `auth: access(...)` block from `astro.config.mjs` and redeploy. Passkey login returns, and the Access app stays in front of the admin.
