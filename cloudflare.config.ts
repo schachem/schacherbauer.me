@@ -2,9 +2,11 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	worker: {
-		// Named "*-blog" so preview URLs fall under the "Blog Preview URLs" Access app.
-		// The schacherbauer.me custom domain is added at cut-over, not before.
 		name: "schacherbauer-blog",
+		// Served only on schacherbauer.me. Draft previews use EmDash's signed
+		// `?_preview=` links; code changes are tested locally with `pnpm dev`.
+		workersDev: false,
+		previewUrls: false,
 		compatibilityDate: "2026-02-24",
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "./src/worker.ts",

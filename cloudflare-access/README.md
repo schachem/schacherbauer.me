@@ -1,6 +1,6 @@
 # Cloudflare Access pages
 
-Custom Access pages in the site's style, used by the `Z2MQTT` and `Blog Preview URLs` Access apps.
+Custom Access pages in the site's style, used by the `Z2MQTT` and `schacherbauer.me — EmDash admin` Access apps.
 
 | File | Access page type | Custom page name |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Access app **schacherbauer.me — EmDash admin** protects `schacherbauer.me/_emd
 
 Access is also EmDash's login. `astro.config.mjs` sets `auth: access({ teamDomain: "schachem.cloudflareaccess.com" })`, and EmDash checks the Access JWT against the app's AUD tag, stored as the Worker secret `CF_ACCESS_AUDIENCE`. In production there are no passkeys, magic links or invites. Under `astro dev`, EmDash falls back to passkeys. EmDash matches users by email, and the existing admin keeps its role.
 
-The admin only works on `schacherbauer.me`. The workers.dev preview sits behind a different Access app, so its JWT has the wrong audience and EmDash rejects it.
+The Worker is served only on `schacherbauer.me`. Its workers.dev address and preview URLs are off (`workersDev: false`, `previewUrls: false` in `cloudflare.config.ts`). Draft previews use EmDash's signed `?_preview=` links on the real domain, and code changes are tested locally. If branch previews are needed later, turn on the Worker's own Access with "Previews only", and add the preview hosts' `/_emdash` path to the admin app so EmDash sees the same audience.
 
 One path is left public with an Access *public path override* (not logged by Access):
 
