@@ -88,4 +88,4 @@ The EmDash docs are available as an MCP server at `https://docs.emdashcms.com/mc
 
 ## Related repos
 
-Cloudflare's own pages for this domain (the Access login and "not allowed" pages, and the tunnel error page) aren't in this repo. They live in `../schacherbauer-cloudflare-pages`. They copy this site's look from `src/layouts/Layout.astro`, so if you change colors or fonts there, tell the user those pages may need the same change.
+Cloudflare's own pages for this domain (the Access login and "not allowed" pages, and the tunnel error page) aren't in this repo. They live in `../edge-pages`. They copy this site's look from `src/layouts/Layout.astro`, so if you change colors or fonts there, tell the user those pages may need the same change.
