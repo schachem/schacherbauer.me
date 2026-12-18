@@ -1,0 +1,32 @@
+---
+import { getEmDashCollection } from "emdash";
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/Card.astro";
+import { getRot } from "../utils/rotations";
+
+const { entries: jobs, cacheHint } = await getEmDashCollection("jobs", { orderBy: { start_date: "desc" } });
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+---
+
+
+<Layout title="Work" description="Professional experience">
+  <section>
+    <h1>Work</h1>
+
+    <div class="cards">
+      {jobs.map(({ data: job }, i) => (
+        <Card badge={job.period} rot={getRot(i)} accent={i === 0}>
+          <h2 class="card-title">{job.title}</h2>
+          <p class="card-org">{job.org} · {job.location}</p>
+          <p class="card-desc">{job.description}</p>
+        </Card>
+      ))}
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .cards {
+    margin-top: 0.519rem;
+  }
+</style>

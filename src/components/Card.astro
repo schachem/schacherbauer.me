@@ -1,0 +1,59 @@
+---
+interface Props {
+  badge?: string;
+  rot?: number;
+  href?: string;
+  target?: string;
+  accent?: boolean;
+}
+
+const { badge, rot = 0, href, target, accent = false } = Astro.props;
+const Tag = href ? 'a' : 'div';
+const rel = target === '_blank' ? 'noopener noreferrer' : undefined;
+---
+
+<Tag
+  class:list={['card', { 'badge-accent': accent }]}
+  style={`--rot: ${rot}deg`}
+  href={href}
+  target={target}
+  rel={rel}
+>
+  {badge && <span class="badge">{badge}</span>}
+  <slot />
+</Tag>
+
+<style>
+  .card {
+    border: 1px dashed var(--text);
+    border-radius: 2px;
+    padding: 0.974rem 1.169rem 1.169rem;
+    position: relative;
+  }
+
+  a.card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  a.card:hover {
+    background: var(--bg-subtle);
+    border-color: var(--link);
+    text-decoration: none;
+  }
+
+  a.card:hover .badge {
+    background: var(--link);
+  }
+
+  .badge {
+    --badge-rot: var(--rot);
+    transition: background 0.15s;
+  }
+
+  .badge-accent .badge {
+    background: var(--link);
+  }
+</style>

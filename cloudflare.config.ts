@@ -2,7 +2,9 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	worker: {
-		name: "my-emdash-site",
+		// Named "*-blog" so preview URLs fall under the "Blog Preview URLs" Access app.
+		// The schacherbauer.me custom domain is added at cut-over, not before.
+		name: "schacherbauer-blog",
 		compatibilityDate: "2026-02-24",
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "./src/worker.ts",
@@ -18,13 +20,13 @@ export default defineConfig({
 		],
 		env: {
 			DB: bindings.d1({
-				name: "my-emdash-site",
+				name: "schacherbauer-me",
 			}),
 			MEDIA: bindings.r2({
-				name: "my-emdash-media",
+				name: "schacherbauer-me-media",
 			}),
 			EMDASH_ROOMS: bindings.durableObject({
-				worker: "my-emdash-site",
+				worker: "schacherbauer-blog",
 				exportName: "EmDashRoom",
 			}),
 			// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:

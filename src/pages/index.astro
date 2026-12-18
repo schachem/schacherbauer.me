@@ -1,194 +1,533 @@
 ---
-import {
-	getEmDashCollection,
-	getTermsForEntries,
-	getSiteSettings,
-} from "emdash";
-import Base from "../layouts/Base.astro";
-import PostCard from "../components/PostCard.astro";
-import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { getEmDashCollection, getSiteSettings } from "emdash";
+import { Icon } from "astro-icon/components";
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/Card.astro";
 
-// Limit to what we render (1 featured + 6 grid). The DB does the slicing
-// instead of fetching every post and discarding the tail in JS.
-const POSTS_PER_PAGE = 7;
+const settings = await getSiteSettings();
+const siteName = settings?.title ?? "Markus Schacherbauer";
+const tagline = settings?.tagline ?? "";
 
-const [{ entries: posts, cacheHint }, settings] = await Promise.all([
-	getEmDashCollection("posts", {
-		orderBy: { published_at: "desc" },
-		limit: POSTS_PER_PAGE + 1, // +1 to detect "view all" need
-	}),
-	getSiteSettings(),
+const [postsResult, certsResult, statusResult] = await Promise.all([
+  getEmDashCollection("posts", { orderBy: { published_at: "desc" } }),
+  getEmDashCollection("certifications", { limit: 100 }),
+  getEmDashCollection("status_updates", { orderBy: { posted_on: "desc" }, limit: 1 }),
 ]);
-const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
+for (const r of [postsResult, certsResult, statusResult]) {
+  if (Astro.cache?.enabled) Astro.cache.set(r.cacheHint);
+}
 
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const posts = postsResult.entries;
+const postCount = posts.length;
+const latestPost = posts[0];
+const certCount = certsResult.entries.length;
+const status = statusResult.entries[0];
+const statusDate = status
+  ? new Date(status.data.posted_on).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
+  : "";
 
-// Trim the lookahead post used to detect overflow
-const visiblePosts = posts.slice(0, POSTS_PER_PAGE);
-const hasMorePosts = posts.length > POSTS_PER_PAGE;
+const careerStart = new Date(2018, 8, 1); // Sep 2018
+const yearsExp = Math.floor((Date.now() - careerStart.getTime()) / (1000 * 60 * 60 * 24 * 365.25));
 
-// Find the first post with a featured image for the hero
-const featuredPost = visiblePosts.find((p) => p.data.featured_image);
-const featuredIndex = featuredPost ? visiblePosts.indexOf(featuredPost) : -1;
-
-// Get remaining posts (exclude featured if found, limit to 6 for grid)
-const gridPosts = visiblePosts
-	.filter((_, i) => i !== featuredIndex)
-	.slice(0, 6);
-
-// Single batched query for tags across the featured post + grid posts.
-// Avoids the N+1 pattern of calling getEntryTerms() per entry.
-// Bylines are already hydrated on entry.data.bylines by getEmDashCollection.
-const tagEntryIds = [
-	...(featuredPost ? [featuredPost.data.id] : []),
-	...gridPosts.map((p) => p.data.id),
-];
-const tagsByEntry = await getTermsForEntries("posts", tagEntryIds, "tag");
-
-const featuredTags = featuredPost
-	? (tagsByEntry.get(featuredPost.data.id) ?? []).map((t) => ({
-			slug: t.slug,
-			label: t.label,
-		}))
-	: [];
-
-const gridPostsWithTags = gridPosts.map((post) => ({
-	post,
-	tags: (tagsByEntry.get(post.data.id) ?? []).map((t) => ({
-		slug: t.slug,
-		label: t.label,
-	})),
-}));
+// Cloudflare request metadata: visitor city and the data centre (colo) serving it
+const cf = (Astro.request as Request & { cf?: { colo?: string; city?: string } }).cf;
+const colo = cf?.colo ?? "N/A";
+const city = cf?.city ?? "Unknown";
 ---
 
-<Base title={siteTitle} description={siteTagline}>
-	<header class="band intro">
-		<div class="frame home-intro">
-			<div>
-				<p class="eyebrow">Blog</p>
-				<h1 class="intro__title">{siteTitle}</h1>
-				{siteTagline && <p class="intro__subtitle">{siteTagline}</p>}
-			</div>
-			<a
-				href="/rss.xml"
-				type="application/rss+xml"
-				class="btn btn--ghost btn--sm home-intro__rss"
-			>
-				<svg
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.75"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="M4 11a9 9 0 0 1 9 9"></path>
-					<path d="M4 4a16 16 0 0 1 16 16"></path>
-					<circle cx="5" cy="19" r="1"></circle>
-				</svg>
-				RSS feed
-			</a>
-		</div>
-	</header>
 
-	{
-		posts.length === 0 ? (
-			<section class="band section">
-				<div class="frame">
-					<div class="empty-state">
-						<h2 class="empty-state__title">No posts yet</h2>
-						<p class="empty-state__text">
-							Create your first post in the admin panel.
-						</p>
-						<div class="empty-state__actions">
-							<a href="/_emdash/admin/content/posts/new" class="btn">
-								Create a post
-							</a>
-						</div>
-					</div>
-				</div>
-			</section>
-		) : (
-			<>
-				{featuredPost && (
-					<section class="band section">
-						<div class="frame">
-							<PostCard
-								post={featuredPost}
-								tags={featuredTags}
-								variant="feature"
-								headingLevel={2}
-								priority
-							/>
-						</div>
-					</section>
-				)}
+<Layout>
+  <div class="hero">
+    <div class="hero-left">
+      <div class="avatar-wrap">
+        <div class="pinned-photo">
+          <img src="/headshot.jpg" alt="Markus Schacherbauer" class="avatar" />
+        </div>
+        {status && <div class="status-bubble">
+          <span class="badge">{statusDate}</span>
+          <p>{status.data.title}</p>
+        </div>}
+      </div>
+      <h1>{siteName}</h1>
+      <p class="tagline">{tagline}</p>
+      <p class="qth"><abbr data-tooltip="Q-code used in amateur radio meaning: My location is …">QTH</abbr> <abbr data-tooltip="Maidenhead Grid Locator: A geographic coordinate system used in amateur radio.">JN68</abbr>
+        · Just Breathe, Smile & Walk</p>
+      <div class="social">
+        <a href="mailto:schacherbauer@me.com" title="Email" aria-label="Email">
+          <Icon name="lucide:mail" />
+        </a>
+        <a href="https://github.com/schachem" title="GitHub" aria-label="GitHub" target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:github" />
+        </a>
+        <a href="https://instagram.com/iamschachem" title="Instagram" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:instagram" />
+        </a>
+        <a href="https://www.linkedin.com/in/iamschachem/" title="LinkedIn" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:linkedin" />
+        </a>
+        <a href="https://orcid.org/0009-0008-5109-4509" title="ORCID" aria-label="ORCID" target="_blank" rel="noopener noreferrer">
+          <Icon name="simple-icons:orcid" />
+        </a>
+      </div>
+    </div>
 
-				{gridPostsWithTags.length > 0 && (
-					<section class="band section" aria-labelledby="latest-posts">
-						<div class="frame">
-							<div class="section-head">
-								<h2 id="latest-posts" class="section-head__title">
-									Latest posts
-								</h2>
-								{hasMorePosts && (
-									<a href="/posts" class="arrow-link">
-										View all<span class="sr-only"> posts</span>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="1.75"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-										>
-											<path d="M5 12h14" />
-											<path d="m12 5 7 7-7 7" />
-										</svg>
-									</a>
-								)}
-							</div>
-							<div class="post-grid">
-								{gridPostsWithTags.map(({ post, tags }) => (
-									<PostCard
-										post={post}
-										tags={tags}
-										variant="card"
-										headingLevel={3}
-									/>
-								))}
-							</div>
-						</div>
-					</section>
-				)}
-			</>
-		)
-	}
-</Base>
+    <div class="poem-card">
+      <div class="poem-inner">
+        <div class="poem-face poem-front">
+          <span class="badge">127.0.0.1</span>
+          <p>One Two Sev-en <b>Dot</b></p>
+          <p>Zer-o <b>Dot</b> Zer-o <b>Dot</b> One</p>
+          <p>There's no place like <b>home</b></p>
+          <br>
+          <p style="font-weight: lighter; font-size: 12px;">This is a butchered <b>俳句</b> (Haiku) btw</p>
+          <Icon name="lucide:rotate-3d" class="flip-icon" />
+          <span class="tap-hint">tap to flip</span>
+        </div>
+        <div class="poem-face poem-back">
+          <span class="badge">Region: Earth</span>
+          <p>But what if <b>home</b> can be in <a href="https://www.cloudflare.com/network/" target="_blank" rel="noopener noreferrer" class="cf-link"><b>330+ cities</b></a> all at once. </p>
+          <br>
+          <div class="location-section">
+            <span class="loc-label">Your travel route</span>
+            <div class="location-row">
+              <span class="loc-badge loc-visitor">{city}</span>
+              <span class="loc-arrow">➜</span>
+              <span class="loc-badge">{colo}</span>
+            </div>
+          </div>
+          <div class="ticker-wrap">
+            <a href="https://www.cloudflare.com/network/" target="_blank" rel="noopener noreferrer" class="ticker-label">CF PoPs ↗</a>
+            <div class="ticker-scroll">
+              <div class="ticker">
+                <span>FRA · LHR · AMS · CDG · MAD · FCO · ARN · HEL · WAW · PRG · BUD · VIE · ZRH · LIS · ATH · IST · TLV · DXB · DOH · BOM · DEL · SIN · BKK · HKG · NRT · ICN · SYD · MEL · JFK · LAX · ORD · MIA · DFW · SEA · YYZ · GRU · BOG · SCL · &nbsp;</span>
+                <span>FRA · LHR · AMS · CDG · MAD · FCO · ARN · HEL · WAW · PRG · BUD · VIE · ZRH · LIS · ATH · IST · TLV · DXB · DOH · BOM · DEL · SIN · BKK · HKG · NRT · ICN · SYD · MEL · JFK · LAX · ORD · MIA · DFW · SEA · YYZ · GRU · BOG · SCL · &nbsp;</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="bio">
+      <p>Welcome to my notebook!<br/> Part CV, part blog (maybe), part whatever else comes to mind.</p>
+      <p class="signature">Thanks for visiting and enjoy your stay, <br/>Markus</p>
+    </div>
+
+    <div class="nav-cards">
+      <Card href="/blog" badge={`${postCount} ${postCount === 1 ? 'post' : 'posts'}`} rot={3}>
+        <h2 class="card-title">Blog</h2>
+        <p class="card-sub">{latestPost ? latestPost.data.title : 'No blog posts yet …'}</p>
+      </Card>
+      <Card href="/work" badge={`${yearsExp}+ YoE`} rot={-2}>
+        <h2 class="card-title">Work Experience</h2>
+        <p class="card-sub">Have been doing various things …</p>
+      </Card>
+      <Card href="/education" badge={`${certCount} certs`} rot={2}>
+        <h2 class="card-title">Education</h2>
+        <p class="card-sub">Never stop learning …</p>
+      </Card>
+    </div>
+  </div>
+</Layout>
 
 <style>
-	.home-intro {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: end;
-		gap: var(--spacing-6) var(--spacing-8);
-	}
+  /* Hero — two column */
+  .hero {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2.273rem;
+    padding: 1.169rem 0 2.857rem;
+  }
 
-	/* Lifts the pill from the line box's bottom onto the last line's baseline */
-	.home-intro__rss {
-		margin-block-end: var(--spacing-2);
-	}
+  .hero-left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-	@media (max-width: 720px) {
-		.home-intro {
-			grid-template-columns: minmax(0, 1fr);
-		}
+  .avatar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.169rem;
+    margin-bottom: 1.429rem;
+  }
 
-		.home-intro__rss {
-			justify-self: start;
-			margin-block-end: 0;
-		}
-	}
+  .pinned-photo {
+    position: relative;
+    flex-shrink: 0;
+    transform: rotate(2deg);
+  }
+
+  .status-bubble {
+    position: relative;
+    border: 1px dashed var(--text);
+    border-radius: 2px;
+    padding: 0.714rem 0.844rem;
+    max-width: 11.429rem;
+  }
+
+  .status-bubble::before {
+    content: '';
+    position: absolute;
+    left: -0.325rem;
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+    width: 0.519rem;
+    height: 0.519rem;
+    background: var(--bg);
+    border-left: 1px dashed var(--text);
+    border-bottom: 1px dashed var(--text);
+  }
+
+  .status-bubble p {
+    font-size: 0.779rem;
+    color: var(--text-body);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .avatar {
+    display: block;
+    width: 6.5rem;
+    height: 6.5rem;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  h1 {
+    margin: 0 0 0.519rem;
+  }
+
+  .tagline {
+    font-size: 0.909rem;
+    color: var(--text-muted);
+    margin: 0 0 0.325rem;
+    line-height: 1.4;
+  }
+
+  .qth {
+    font-size: 0.714rem;
+    color: var(--text-muted);
+    margin: 0 0 1.688rem;
+    letter-spacing: 0.06em;
+  }
+
+  .qth abbr {
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+  }
+
+  .social {
+    display: flex;
+    align-items: center;
+    gap: 1.429rem;
+  }
+
+  .social a {
+    color: var(--text-muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    transition: color 0.15s;
+  }
+
+  .social a:hover {
+    color: var(--link);
+    text-decoration: none;
+  }
+
+  .social a [data-icon] {
+    width: 1.169rem;
+    height: 1.169rem;
+  }
+
+  /* Poem card — flip card */
+  .poem-card {
+    flex-shrink: 0;
+    width: 21.429rem;
+    height: 13.636rem;
+    margin-top: 0.779rem;
+    perspective: 800px;
+    cursor: pointer;
+  }
+
+  .poem-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+  }
+
+  .poem-inner.peeking {
+    transform: rotateY(18deg);
+  }
+
+  @media (hover: hover) {
+    .poem-card:hover .poem-inner {
+      transform: rotateY(180deg);
+    }
+  }
+
+  .poem-card.flipped .poem-inner {
+    transform: rotateY(180deg);
+  }
+
+  .poem-face {
+    position: absolute;
+    inset: 0;
+    border: 1px dashed var(--text);
+    border-radius: 2px;
+    padding: 0.974rem 1.169rem 0.844rem;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .poem-front {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .flip-icon {
+    position: absolute;
+    bottom: 0.584rem;
+    right: 0.584rem;
+    width: 0.909rem;
+    height: 0.909rem;
+    color: var(--text-muted);
+    opacity: 0.35;
+  }
+
+  .tap-hint {
+    display: none;
+    position: absolute;
+    bottom: 0.519rem;
+    left: 0;
+    right: 0;
+    font-size: 0.649rem;
+    color: var(--text-muted);
+    text-align: center;
+    letter-spacing: 0.06em;
+    opacity: 0.5;
+  }
+
+  @media (hover: none) {
+    .tap-hint {
+      display: block;
+    }
+  }
+
+  .poem-back {
+    transform: rotateY(180deg);
+    background: rgba(246, 130, 31, 0.07);
+    border-color: var(--link);
+    padding-bottom: 2.143rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ticker-wrap {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    border-top: 1px dashed var(--link);
+    padding: 0.26rem 0 0.325rem;
+    opacity: 0.65;
+  }
+
+  .ticker-label {
+    flex-shrink: 0;
+    font-size: 0.649rem;
+    font-weight: 700;
+    color: var(--link);
+    letter-spacing: 0.06em;
+    padding: 0 0.39rem;
+    border-right: 1px dashed var(--link);
+    margin-right: 0.39rem;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .ticker-label:hover {
+    opacity: 0.75;
+  }
+
+  .ticker-scroll {
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ticker {
+    display: flex;
+    white-space: nowrap;
+    animation: ticker-scroll 28s linear infinite;
+  }
+
+  .ticker span {
+    font-size: 0.649rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  @keyframes ticker-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  .poem-back .badge {
+    background: var(--link);
+    --badge-rot: -3deg;
+  }
+
+  .poem-card p {
+    font-size: 1.12rem;
+    color: var(--text);
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .cf-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--link);
+    text-decoration-style: dotted;
+  }
+
+  .cf-link:hover {
+    color: var(--link);
+    text-decoration-style: solid;
+  }
+
+  .location-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.325rem;
+  }
+
+  .loc-label {
+    font-size: 0.584rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .location-row {
+    display: flex;
+    align-items: center;
+    gap: 0.519rem;
+  }
+
+  .loc-arrow {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--link);
+  }
+
+  .loc-badge {
+    display: inline-block;
+    background: var(--link);
+    color: var(--bg);
+    font-size: 0.909rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 0.13rem 0.519rem;
+    border-radius: 2px;
+  }
+
+  .loc-visitor {
+    background: transparent;
+    color: var(--link);
+    border: 1px dashed var(--link);
+  }
+
+  .signature {
+    font-family: var(--font-hand), 'Caveat', cursive;
+    font-size: 1.688rem;
+    color: var(--text);
+    margin: 0.325rem 0 0;
+    line-height: 1;
+  }
+
+  /* Content below hero */
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 2.273rem;
+    padding-bottom: 2.857rem;
+  }
+
+  /* Nav cards */
+  .nav-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.169rem;
+    border-top: 1px solid var(--border);
+    padding-top: 2.273rem;
+  }
+
+  .card-sub {
+    font-size: 0.779rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 0 0 0.455rem;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 600px) {
+    .hero {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hero-left {
+      align-items: center;
+    }
+
+    .poem-card {
+      width: 100%;
+      max-width: 18.182rem;
+      margin-top: 0;
+      text-align: center;
+    }
+
+    .nav-cards {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>
+
+<script>
+  const card = document.querySelector('.poem-card');
+  const inner = card?.querySelector('.poem-inner');
+
+  card?.addEventListener('click', () => card.classList.toggle('flipped'));
+
+  function peek() {
+    if (!card || !inner || card.classList.contains('flipped') || card.matches(':hover')) return;
+    inner.classList.add('peeking');
+    setTimeout(() => {
+      inner.classList.remove('peeking');
+      setTimeout(() => {
+        if (card.classList.contains('flipped') || card.matches(':hover')) return;
+        inner.classList.add('peeking');
+        setTimeout(() => inner.classList.remove('peeking'), 350);
+      }, 250);
+    }, 350);
+  }
+
+  setTimeout(peek, 1500);
+  setInterval(peek, 6000);
+</script>

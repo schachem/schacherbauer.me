@@ -1,68 +1,38 @@
-# EmDash Blog Template (Cloudflare)
+# schacherbauer.me
 
-A clean, minimal blog built with [EmDash](https://github.com/emdash-cms/emdash) and deployed on Cloudflare Workers with D1 and R2.
+Personal homepage of Markus Schacherbauer, built with [EmDash](https://emdashcms.com) (Astro) and deployed on Cloudflare Workers with D1 and R2.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/emdash-cms/templates/tree/main/blog-cloudflare)
+## Content
 
-![Blog template homepage](https://raw.githubusercontent.com/emdash-cms/emdash/main/assets/templates/blog/latest/homepage-light-desktop.jpg)
+All content lives in EmDash, not in this repo. Edit it in the admin at `/_emdash/admin`.
 
-## What's Included
+| Collection       | Shown on                                   |
+| ---------------- | ------------------------------------------ |
+| `posts`          | `/blog`, `/blog/[slug]`, `/rss.xml`        |
+| `status_updates` | Speech bubble on the home page (newest one) |
+| `jobs`           | `/work` (sorted by start date)             |
+| `education`      | `/education` → Academic                    |
+| `certifications` | `/education` → Certifications, home badge  |
+| `publications`   | `/education` → Publications                |
 
-- Featured post hero on the homepage
-- Post archive with reading time estimates
-- Category and tag archives
-- Full-text search
-- RSS feed
-- SEO metadata and JSON-LD
-- Dark/light mode
+The schema and the initial content are in `seed/seed.json`. The nav menu (`primary`) and site title/tagline are editable in the admin.
 
-## Pages
-
-| Page | Route |
-|---|---|
-| Homepage | `/` |
-| All posts | `/posts` |
-| Single post | `/posts/:slug` |
-| Category archive | `/category/:slug` |
-| Tag archive | `/tag/:slug` |
-| Search | `/search` |
-| Static pages | `/pages/:slug` |
-| 404 | fallback |
-
-## Screenshots
-
-| | Desktop | Mobile |
-|---|---|---|
-| Light | ![homepage light desktop](https://raw.githubusercontent.com/emdash-cms/emdash/main/assets/templates/blog/latest/homepage-light-desktop.jpg) | ![homepage light mobile](https://raw.githubusercontent.com/emdash-cms/emdash/main/assets/templates/blog/latest/homepage-light-mobile.jpg) |
-| Dark | ![homepage dark desktop](https://raw.githubusercontent.com/emdash-cms/emdash/main/assets/templates/blog/latest/homepage-dark-desktop.jpg) | ![homepage dark mobile](https://raw.githubusercontent.com/emdash-cms/emdash/main/assets/templates/blog/latest/homepage-dark-mobile.jpg) |
-
-## Infrastructure
-
-- **Runtime:** Cloudflare Workers
-- **Database:** D1
-- **Storage:** R2
-- **Framework:** Astro with `@astrojs/cloudflare`
-
-## Local Development
+## Local development
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev        # http://localhost:4321, admin at /_emdash/admin
 ```
 
-Open http://localhost:4321/_emdash/admin and complete the setup wizard. EmDash runs database migrations and applies the blog seed during setup. The site is available at http://localhost:4321.
+On a fresh local database, `GET /_emdash/api/setup/dev-bypass?content=1` finishes setup with the seed content (dev only).
 
-## Deploying
+## Deploy
+
+Configured in `cloudflare.config.ts` (Worker `schacherbauer-blog`, D1 `schacherbauer-me`, R2 `schacherbauer-me-media`).
 
 ```bash
-pnpm wrangler login
-pnpm deploy
+pnpm exec cf auth login
+pnpm run deploy
 ```
 
-The first deployment provisions the named D1 database and R2 bucket from `wrangler.jsonc`. See [Deploy to Cloudflare](https://docs.emdashcms.com/deployment/cloudflare/) for production setup, or use the deploy button above.
-
-## See Also
-
-- [Node.js variant](../blog) -- same template using SQLite and local file storage
-- [All templates](../)
-- [EmDash documentation](https://docs.emdashcms.com/)
+Agent guidance for EmDash lives in `AGENTS.md` and `.agents/skills/`.

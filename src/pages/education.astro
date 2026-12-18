@@ -1,0 +1,236 @@
+---
+import { getEmDashCollection } from "emdash";
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/Card.astro";
+import { getRot } from "../utils/rotations";
+
+const [edu, certs, pubs] = await Promise.all([
+  getEmDashCollection("education", { orderBy: { start_date: "desc" } }),
+  getEmDashCollection("certifications", { orderBy: { issued_on: "desc" }, limit: 100 }),
+  getEmDashCollection("publications", { orderBy: { year: "desc" } }),
+]);
+for (const r of [edu, certs, pubs]) {
+  if (Astro.cache?.enabled) Astro.cache.set(r.cacheHint);
+}
+const education = edu.entries;
+const certifications = certs.entries;
+const publications = pubs.entries;
+
+const certBadge = (d: Date | string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+---
+
+
+<Layout title="Education" description="Academic background and publications">
+  <section>
+    <h1>Education</h1>
+
+    <nav class="tw-nav">
+      <button class="tw-tab active" data-section="education">Academic</button>
+      <button class="tw-tab" data-section="certifications">Certifications</button>
+      <button class="tw-tab" data-section="publications">Publications</button>
+      <div class="tw-indicator"></div>
+    </nav>
+
+    <div class="tw-section active" id="education">
+      <div class="cards">
+        {education.map(({ data: item }, i) => (
+          <Card badge={item.period} rot={getRot(i)}>
+            <h3 class="card-title">{item.title}</h3>
+            <p class="card-org">{item.institution} · {item.location}</p>
+            {item.note ? (
+              <p class="card-note">{item.note}</p>
+            ) : (
+              <dl class="card-meta">
+                {item.grade && <div class="meta-row"><dt>Grade</dt><dd>{item.grade}</dd></div>}
+                {item.focus && <div class="meta-row"><dt>Focus</dt><dd>{item.focus}</dd></div>}
+                {item.minor && <div class="meta-row"><dt>Minor</dt><dd>{item.minor}</dd></div>}
+                {item.thesis && <div class="meta-row"><dt>Thesis</dt><dd>{item.thesis}</dd></div>}
+              </dl>
+            )}
+          </Card>
+        ))}
+      </div>
+    </div>
+
+    <div class="tw-section" id="certifications">
+      <div class="cert-grid">
+        {certifications.map(({ data: cert }, i) => (
+          <Card href={cert.link || undefined} target={cert.link ? "_blank" : undefined} badge={certBadge(cert.issued_on)} rot={getRot(i)}>
+            <h3 class="card-title">{cert.title}</h3>
+            <p class="card-org">{cert.subtitle}</p>
+          </Card>
+        ))}
+      </div>
+    </div>
+
+    <div class="tw-section" id="publications">
+      <div class="cards">
+        {publications.map(({ data: pub }, i) => (
+          <Card badge={pub.year} rot={getRot(i)}>
+            <h3 class="card-title">{pub.title}</h3>
+            <p class="card-org">{pub.authors}</p>
+            <p class="card-venue">{pub.venue}</p>
+            <div class="pub-links">
+              {(pub.links ?? []).map((link) => (
+                <a href={link.href}>{link.label}</a>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  /* Typewriter nav */
+  .tw-nav {
+    display: flex;
+    gap: 1.688rem;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.584rem;
+    margin-bottom: 2.273rem;
+  }
+
+  .tw-tab {
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    font-size: 0.909rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: color 0.15s;
+  }
+
+  .tw-tab:hover {
+    color: var(--text);
+  }
+
+  .tw-tab.active {
+    color: var(--text);
+  }
+
+  .tw-indicator {
+    position: absolute;
+    bottom: -1px;
+    height: 2px;
+    background: var(--text);
+    transition: left 0.2s ease, width 0.2s ease;
+  }
+
+  /* Sections */
+  .tw-section {
+    display: none;
+  }
+
+  .tw-section.active {
+    display: block;
+  }
+
+  /* Layouts */
+  .cert-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.429rem;
+  }
+
+  /* Education-specific card content */
+  .card-meta {
+    margin: 0.649rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.325rem;
+  }
+
+  .meta-row {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr;
+    gap: 0.519rem;
+    font-size: 0.779rem;
+    line-height: 1.5;
+  }
+
+  .meta-row dt {
+    font-size: 0.649rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-top: 0.1rem;
+  }
+
+  .meta-row dd {
+    color: var(--text-body);
+    margin: 0;
+  }
+
+  .card-venue {
+    font-size: 0.844rem;
+    font-style: italic;
+    color: var(--text-muted);
+    margin: 0.26rem 0 0.714rem;
+  }
+
+  .pub-links {
+    display: flex;
+    gap: 0.714rem;
+  }
+
+  .pub-links a {
+    font-size: 0.714rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--text);
+    padding: 0.13rem 0.39rem;
+    border-radius: 2px;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+
+  .pub-links a:hover {
+    opacity: 0.75;
+    text-decoration: none;
+  }
+
+  @media (max-width: 530px) {
+    .cert-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .tw-nav {
+      gap: 1.169rem;
+    }
+  }
+</style>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.tw-tab');
+  const sections = document.querySelectorAll<HTMLElement>('.tw-section');
+  const indicator = document.querySelector<HTMLElement>('.tw-indicator');
+
+  function setActive(tab: HTMLButtonElement) {
+    tabs.forEach(t => t.classList.remove('active'));
+    sections.forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.section!)?.classList.add('active');
+    if (indicator) {
+      indicator.style.left = tab.offsetLeft + 'px';
+      indicator.style.width = tab.offsetWidth + 'px';
+    }
+  }
+
+  // Init indicator on load
+  const activeTab = document.querySelector<HTMLButtonElement>('.tw-tab.active');
+  if (activeTab) setActive(activeTab);
+
+  tabs.forEach(tab => tab.addEventListener('click', () => setActive(tab)));
+</script>

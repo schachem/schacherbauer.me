@@ -14,3 +14,9 @@ data.db-*
 !.env.example
 .dev.vars
 .dev.vars.*
+
+# Local editor / OS / agent files — never publish
+.DS_Store
+.idea/
+.claude/settings.local.json
+memory/

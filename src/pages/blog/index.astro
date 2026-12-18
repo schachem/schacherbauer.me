@@ -1,0 +1,53 @@
+---
+import { getEmDashCollection } from "emdash";
+import Layout from "../../layouts/Layout.astro";
+import Card from "../../components/Card.astro";
+import { getRot } from "../../utils/rotations";
+
+const { entries: posts, cacheHint } = await getEmDashCollection("posts", { orderBy: { published_at: "desc" } });
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+---
+
+
+<Layout title="Blog" description="Writing on things I find interesting">
+  <section>
+    <h1>Blog</h1>
+
+    {posts.length === 0 ? (
+      <p>No posts yet.</p>
+    ) : (
+      <div class="card-grid">
+        {posts.map((post, i) => {
+          const badge = (post.data.publishedAt ?? post.data.createdAt)
+            .toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+            .toUpperCase()
+            .replace(' ', " '");
+          const rot = getRot(i);
+          return (
+            <Card href={`/blog/${post.id}`} badge={badge} rot={rot}>
+              <h2 class="card-title">{post.data.title}</h2>
+              {post.data.excerpt && (
+                <p class="card-desc">{post.data.excerpt}</p>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    )}
+  </section>
+</Layout>
+
+<style>
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.429rem;
+    margin-top: 0.519rem;
+  }
+
+  @media (max-width: 530px) {
+    .card-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
