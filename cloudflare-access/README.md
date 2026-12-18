@@ -36,4 +36,4 @@ EmDash also treats search (`/_emdash/api/search`) and comments (`/_emdash/api/co
 
 ### Rollback
 
-Remove the `auth: access(...)` block from `astro.config.mjs` and redeploy. Passkey login returns, and the Access app stays in front of the admin.
+Remove the `auth: access(...)` block from `astro.config.mjs` and redeploy. The Access app stays in front of the admin. The setup passkey was deleted after the switch, so the admin user has no passkey. To sign in after a rollback, first register a passkey for the existing admin user through the database, or keep Access mode.
