@@ -34,6 +34,10 @@ The EmDash docs are available as an MCP server at `https://docs.emdashcms.com/mc
 
 This template ships with `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json` so Claude Code, Cursor, and VS Code auto-discover the docs server. Other tools (OpenCode, Windsurf, etc.) need a manual one-time setup -- see [docs.emdashcms.com/docs-mcp](https://docs.emdashcms.com/docs-mcp).
 
+## Related repos
+
+Cloudflare's own pages for this domain (the Access login and "not allowed" pages, and the tunnel error page) aren't in this repo. They live in `../schacherbauer-cloudflare-pages`. They copy this site's look from `src/layouts/Layout.astro`, so if you change colors or fonts there, tell the user those pages may need the same change.
+
 ## Rules
 
 - All content pages must be server-rendered (`output: "server"`). No `getStaticPaths()` for CMS content.
