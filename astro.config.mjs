@@ -41,8 +41,7 @@ export default defineConfig({
 			database: d1({ binding: "DB", session: "auto", coalesce: true }),
 			storage: r2({ binding: "MEDIA" }),
 			// Cloudflare Access is the admin login in production (passkeys under `astro dev`).
-			// CF_ACCESS_AUDIENCE is a Worker secret: the AUD tag of the
-			// "schacherbauer.me — EmDash admin" Access app. See cloudflare-access/README.md.
+			// CF_ACCESS_AUDIENCE is a Worker secret holding the Access app's AUD tag.
 			auth: access({
 				teamDomain: "schachem.cloudflareaccess.com",
 				audienceEnvVar: "CF_ACCESS_AUDIENCE",

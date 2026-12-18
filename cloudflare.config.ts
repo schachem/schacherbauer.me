@@ -3,8 +3,6 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 export default defineConfig({
 	worker: {
 		name: "schacherbauer-blog",
-		// Served only on schacherbauer.me. Draft previews use EmDash's signed
-		// `?_preview=` links; code changes are tested locally with `pnpm dev`.
 		workersDev: false,
 		previewUrls: false,
 		compatibilityDate: "2026-02-24",
